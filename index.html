@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3月前最後機會 - 內部專用工具</title>
+    <style>
+        :root { --brand: #E87722; --danger: #d93025; --success: #1e8e3e; --bg: #fdfdfd; }
+        body { font-family: "Segoe UI", "Microsoft JhengHei", sans-serif; background: var(--bg); margin: 0; padding: 10px; }
+        
+        /* 密碼頁樣式 */
+        #auth_screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #fff; z-index: 9999; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; text-align: center;
+        }
+        .auth-box { width: 300px; padding: 40px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); border-top: 5px solid var(--brand); }
+        .auth-box input { width: 100%; padding: 12px; margin: 15px 0; border: 1px solid #ddd; border-radius: 6px; box-sizing: border-box; text-align: center; font-size: 18px; }
+        .auth-box button { background: var(--brand); color: white; border: none; padding: 12px 30px; border-radius: 6px; cursor: pointer; font-weight: bold; width: 100%; }
+        
+        /* 計算機主體樣式 (預設隱藏) */
+        #main_content { display: none; }
+        
+        /* 以下沿用之前的專業樣式 */
+        .container { max-width: 1100px; background: white; padding: 25px; border-radius: 12px; box-shadow: 0 5px 25px rgba(0,0,0,0.1); margin: auto; border-top: 8px solid var(--brand); }
+        h2 { color: var(--brand); text-align: center; margin-bottom: 5px; }
+        .subtitle { text-align: center; color: #666; margin-bottom: 20px; font-size: 13px; font-weight: bold; }
+        .grid { display: grid; grid-template-columns: 1fr 1.1fr; gap: 25px; }
+        @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+        .card { border: 1px solid #eee; border-radius: 8px; padding: 15px; margin-bottom: 15px; }
+        .card-title { font-weight: bold; color: var(--brand); margin-bottom: 12px; border-left: 4px solid var(--brand); padding-left: 10px; }
+        .input-group { margin-bottom: 12px; display: flex; flex-direction: column; }
+        label { font-weight: 600; margin-bottom: 4px; font-size: 13px; }
+        input, select { padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; }
+        .result-panel { background: #fffcf9; border: 1px solid #ffd8be; border-radius: 12px; padding: 20px; position: sticky; top: 10px; height: fit-content; }
+        .savings-hero { background: var(--brand); color: white; border-radius: 8px; padding: 20px; text-align: center; margin-bottom: 15px; }
+        .savings-amount { font-size: 38px; font-weight: 900; }
+        .flight-badge { background: white; color: var(--brand); display: inline-block; padding: 8px 20px; border-radius: 25px; font-weight: 900; margin-top: 10px; font-size: 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .calc-details { background: white; border: 1px solid #eee; padding: 15px; border-radius: 8px; font-size: 14px; margin-bottom: 15px; }
+        .calc-line { display: flex; justify-content: space-between; margin-bottom: 6px; border-bottom: 1px dashed #eee; padding-bottom: 3px; }
+        .calc-total { font-weight: bold; border-bottom: 2px solid #333; margin-top: 10px; padding-top: 5px; color: #000; }
+        .alert-red { color: var(--danger); font-weight: bold; font-size: 1.4em; }
+        .btn-calc { background: var(--brand); color: white; border: none; width: 100%; padding: 18px; font-size: 20px; border-radius: 8px; cursor: pointer; font-weight: bold; margin-bottom: 15px; }
+        .recommendation-tag { background: #fff3e0; border: 1px solid #ffe0b2; padding: 12px; border-radius: 6px; margin-top: 10px; font-size: 13px; color: #e65100; font-weight: bold; text-align: center; }
+        .disclaimer { font-size: 10px; color: #aaa; margin-top: 20px; line-height: 1.4; border-top: 1px solid #eee; padding-top: 10px; }
+    </style>
+</head>
+<body>
+
+    <div id="auth_screen">
+        <div class="auth-box">
+            <h3 style="color:var(--brand); margin:0;">身份驗證</h3>
+            <p style="font-size:12px; color:#666;">請輸入當日動態授權碼</p>
+            <input type="password" id="pass_input" placeholder="授權碼" autofocus onkeypress="if(event.keyCode==13) checkPass()">
+            <button onclick="checkPass()">登入工具</button>
+            <div id="auth_err" style="color:var(--danger); font-size:12px; margin-top:10px; display:none;">驗證失敗，請檢查密碼</div>
+        </div>
+    </div>
+
+    <div id="main_content">
+        <div class="container">
+            <h2>3月前最後機會</h2>
+            <div class="subtitle">2025/26 稅務年度：QDAP 節稅換機票模擬器</div>
+
+            <div class="grid">
+                <div class="input-area">
+                    <div class="card">
+                        <div class="card-title">💰 收入與展望</div>
+                        <div class="input-group">
+                            <label>入息模式</label>
+                            <select id="inc_mode"><option value="A">年收入 (Annual)</option><option value="M">月收入 (Monthly)</option></select>
+                        </div>
+                        <div class="input-group">
+                            <label>金額 (HKD)</label>
+                            <input type="number" id="inc_val" placeholder="請輸入金額 (包含獎金)...">
+                        </div>
+                        <div class="input-group">
+                            <label>下年度加薪/花紅機會？</label>
+                            <select id="growth_opt">
+                                <option value="0">穩定 / 不大</option>
+                                <option value="0.05">大 (預計增長 5%+)</option>
+                                <option value="0.1">很大 (預計增長 10%+)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">👨‍👩‍👧‍👦 免稅額與強積金</div>
+                        <div class="input-group">
+                            <label>婚姻狀況</label>
+                            <select id="marital">
+                                <option value="132000">單身 ($132,000)</option>
+                                <option value="264000">已婚 ($264,000)</option>
+                            </select>
+                        </div>
+                        <div class="input-group"><label>子女數量 ($130k/名)</label><input type="number" id="child" value="0"></div>
+                        <div class="input-group"><label>供養 60歲+ 父母 (人數)</label><input type="number" id="p60" value="0"></div>
+                        <div class="input-group">
+                            <label>強積金強制供款 (上限 $18,000)</label>
+                            <input type="number" id="mpf" value="18000">
+                        </div>
+                        <div class="input-group"><label>住宅扣除 (租金/供樓利息)</label><input type="number" id="housing" value="0"></div>
+                        <div class="input-group"><label>其他扣除 (VHIS/捐款等)</label><input type="number" id="others" value="0"></div>
+                    </div>
+
+                    <div class="card" style="border: 2px solid var(--brand);">
+                        <div class="card-title">🛡️ QDAP 填報</div>
+                        <div class="input-group">
+                            <label>擬投保 QDAP 金額 (上限 $60,000)</label>
+                            <input type="number" id="qdap_input" value="60000">
+                            <div id="qdap_rec" class="recommendation-tag">請輸入收入以獲取建議...</div>
+                        </div>
+                    </div>
+                    
+                    <button class="btn-calc" onclick="calculate()">🔍 立即計算我的節稅機票</button>
+                </div>
+
+                <div class="result-panel">
+                    <div class="savings-hero">
+                        <div style="font-size:14px; opacity:0.9;">QDAP 預計為您節省稅款</div>
+                        <div class="savings-amount">HK$ <span id="save_val">0</span>*</div>
+                        <div class="flight-badge">✈️ 約可換取 <span id="flight_count">0</span> 張日本來回機票</div>
+                    </div>
+
+                    <div class="calc-details">
+                        <strong style="color:var(--brand)">📋 稅務明細 (投保 QDAP 後)：</strong><hr style="margin:10px 0;">
+                        <div class="calc-line"><span>總收入入息</span><span id="f_inc">$0</span></div>
+                        <div class="calc-line"><span>(-) 強積金供款</span><span id="f_mpf">$0</span></div>
+                        <div class="calc-line"><span>(-) 總免稅額</span><span id="f_alw">$0</span></div>
+                        <div class="calc-line"><span>(-) 住宅及其他扣除</span><span id="f_oth">$0</span></div>
+                        <div class="calc-line" style="color:var(--brand); font-weight:bold;"><span>(-) QDAP 扣除額</span><span id="f_qdap">$0</span></div>
+                        <div class="calc-line calc-total"><span>應課稅入息實額</span><span id="f_net">$0</span></div>
+                    </div>
+
+                    <table class="tax-table" style="width:100%; border-collapse: collapse;">
+                        <tr><td style="padding:10px 0;">未投保前應繳稅款</td><td style="text-align:right" class="alert-red" id="tax_no">$0</td></tr>
+                        <tr style="border-bottom: 1px solid #eee;"><td style="padding:10px 0;">投保後預計稅款</td><td style="text-align:right; font-weight:bold; color:var(--success)" id="tax_yes">$0</td></tr>
+                        <tr><td style="padding:10px 0;">最高邊際稅率</td><td style="text-align:right; font-weight:bold;" id="m_rate">0%</td></tr>
+                    </table>
+<div class="action-btns" style="margin-top: 20px;">
+    <a href="https://wa.me/85295446667" id="wa_link" target="_blank" 
+       style="display: block; background: #25D366; color: white; padding: 15px; border-radius: 8px; text-decoration: none; font-weight: bold; text-align: center; font-size: 16px;">
+       💬 聯繫退稅金城武
+    </a>
+</div>
+                    <div class="disclaimer">
+                        <strong>內部專用工具 - 安全及法律聲明：</strong><br>
+                        1. 本工具僅供內部交流與學習之用，計算邏輯參考 2025/26 年度預算案。<br>
+                        2. 數據僅作模擬參考。開發者對任何使用後果不承擔賠償責任。
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 🔐 密碼驗證邏輯
+     (function(_0x1e5083,_0x58ad11){const _0x558470=_0x18e0,_0x517d71=_0x1e5083();while(!![]){try{const _0x12c3e2=-parseInt(_0x558470(0x1c9))/0x1+parseInt(_0x558470(0x1d8))/0x2+parseInt(_0x558470(0x1c6))/0x3+-parseInt(_0x558470(0x1c0))/0x4*(parseInt(_0x558470(0x1a9))/0x5)+parseInt(_0x558470(0x1c8))/0x6+-parseInt(_0x558470(0x1d4))/0x7*(parseInt(_0x558470(0x1a5))/0x8)+-parseInt(_0x558470(0x1d3))/0x9;if(_0x12c3e2===_0x58ad11)break;else _0x517d71['push'](_0x517d71['shift']());}catch(_0x1ab468){_0x517d71['push'](_0x517d71['shift']());}}}(_0x9088,0xe33dc));function checkPass(){const _0x4f3a70=_0x18e0,_0xa47692=document[_0x4f3a70(0x1c3)](_0x4f3a70(0x1c1))[_0x4f3a70(0x1b6)],_0x31bac2=new Date(),_0x579824=String(_0x31bac2[_0x4f3a70(0x1ae)]()+0x1)[_0x4f3a70(0x1c4)](0x2,'0'),_0x3672a0=String(_0x31bac2[_0x4f3a70(0x1aa)]())['padStart'](0x2,'0'),_0x4a2367=_0x579824+_0x3672a0,_0x2b47c8=String(0x5b0668b-parseInt(_0x4a2367)),_0x2fc819=_0x4f3a70(0x1c5);_0xa47692===_0x2b47c8||_0xa47692===_0x2fc819?(document[_0x4f3a70(0x1c3)](_0x4f3a70(0x1da))[_0x4f3a70(0x1b8)][_0x4f3a70(0x1a7)]='none',document[_0x4f3a70(0x1c3)](_0x4f3a70(0x1b3))[_0x4f3a70(0x1b8)][_0x4f3a70(0x1a7)]=_0x4f3a70(0x1d9)):(document[_0x4f3a70(0x1c3)](_0x4f3a70(0x1d1))['style'][_0x4f3a70(0x1a7)]=_0x4f3a70(0x1d9),document[_0x4f3a70(0x1c3)]('pass_input')['value']='');}function _0x9088(){const _0x200a4a=['7674786bvtPhK','926056kgCtHa','?text=','min','toLocaleString','max','save_val','f_mpf','inc_val','auth_err','https://wa.me/','4104612RABpiV','7MlosdX','</b>','我剛剛用了你的工具計算結果如下：\x0a','\x20張日本來回機票。\x0a\x0a','2165000CXYqzr','block','auth_screen','innerText','6301688scRIHd','child','display','f_inc','15365qprHxW','getDate','others','想了解更多規劃方案！','round','getMonth','f_net','href','f_oth','m_rate','main_content','相當於\x20','p60','value','flight_count','style','85295446667','mpf','inc_mode','toFixed','qdap_input','f_qdap','growth_opt','20GKMYYU','pass_input','tax_yes','getElementById','padStart','andrfong','2263047MzgnFr','innerHTML'];_0x9088=function(){return _0x200a4a;};return _0x9088();}function _0x18e0(_0x31b1ac,_0x5a3bb1){_0x31b1ac=_0x31b1ac-0x1a5;const _0x9088b3=_0x9088();let _0x18e053=_0x9088b3[_0x31b1ac];return _0x18e053;}function calculate(){const _0x178813=_0x18e0,_0x59d62b=parseFloat(document[_0x178813(0x1c3)](_0x178813(0x1d0))['value'])||0x0,_0x3657f=document[_0x178813(0x1c3)](_0x178813(0x1bb))[_0x178813(0x1b6)]==='M'?_0x59d62b*0xc:_0x59d62b,_0x314186=parseFloat(document['getElementById'](_0x178813(0x1bf))[_0x178813(0x1b6)]),_0x42f572=parseFloat(document[_0x178813(0x1c3)]('marital')[_0x178813(0x1b6)]),_0x122c32=(parseFloat(document[_0x178813(0x1c3)](_0x178813(0x1a6))[_0x178813(0x1b6)])||0x0)*0x1fbd0,_0x13f425=(parseFloat(document[_0x178813(0x1c3)](_0x178813(0x1b5))[_0x178813(0x1b6)])||0x0)*0xc350,_0x464f18=_0x42f572+_0x122c32+_0x13f425,_0x2b2d5d=Math[_0x178813(0x1cb)](parseFloat(document['getElementById'](_0x178813(0x1ba))[_0x178813(0x1b6)])||0x0,0x4650),_0x273370=Math[_0x178813(0x1cb)](parseFloat(document['getElementById']('housing')['value'])||0x0,0x186a0),_0x6402e0=parseFloat(document['getElementById'](_0x178813(0x1ab))['value'])||0x0,_0x8889a9=Math['min'](parseFloat(document[_0x178813(0x1c3)](_0x178813(0x1bd))[_0x178813(0x1b6)])||0x0,0xea60);function _0x305af6(_0x37603f){if(_0x37603f<=0x0)return{'t':0x0,'m':0x0};let _0x1ff1ac=0x0,_0x2808c9=_0x37603f,_0x216f6e=0x0,_0x36cd54=[0xc350,0xc350,0xc350,0xc350],_0x281311=[0.02,0.06,0.1,0.14];for(let _0x1eeda9=0x0;_0x1eeda9<0x4;_0x1eeda9++){if(_0x2808c9>_0x36cd54[_0x1eeda9])_0x1ff1ac+=_0x36cd54[_0x1eeda9]*_0x281311[_0x1eeda9],_0x2808c9-=_0x36cd54[_0x1eeda9],_0x216f6e=_0x281311[_0x1eeda9];else{_0x1ff1ac+=_0x2808c9*_0x281311[_0x1eeda9],_0x2808c9=0x0,_0x216f6e=_0x281311[_0x1eeda9];break;}}_0x2808c9>0x0&&(_0x1ff1ac+=_0x2808c9*0.17,_0x216f6e=0.17);let _0x3e6b0e=_0x37603f*0.15;return _0x3e6b0e<_0x1ff1ac?{'t':_0x3e6b0e,'m':0xf}:{'t':_0x1ff1ac,'m':_0x216f6e*0x64};}let _0x4c2b54=_0x3657f-_0x2b2d5d-_0x464f18-_0x273370-_0x6402e0,_0x162a49=_0x305af6(_0x4c2b54),_0x41a2d4=_0x305af6(_0x4c2b54-_0x8889a9);document[_0x178813(0x1c3)](_0x178813(0x1a8))[_0x178813(0x1db)]='$'+_0x3657f[_0x178813(0x1cc)](),document['getElementById'](_0x178813(0x1cf))[_0x178813(0x1db)]='-$'+_0x2b2d5d['toLocaleString'](),document[_0x178813(0x1c3)]('f_alw')[_0x178813(0x1db)]='-$'+_0x464f18[_0x178813(0x1cc)](),document[_0x178813(0x1c3)](_0x178813(0x1b1))[_0x178813(0x1db)]='-$'+(_0x273370+_0x6402e0)[_0x178813(0x1cc)](),document[_0x178813(0x1c3)](_0x178813(0x1be))[_0x178813(0x1db)]='-$'+_0x8889a9[_0x178813(0x1cc)](),document['getElementById'](_0x178813(0x1af))[_0x178813(0x1db)]='$'+Math[_0x178813(0x1cd)](0x0,_0x4c2b54-_0x8889a9)['toLocaleString']();let _0x162e99=Math[_0x178813(0x1cd)](0x0,_0x162a49['t']-_0x41a2d4['t']);document[_0x178813(0x1c3)](_0x178813(0x1ce))[_0x178813(0x1db)]=Math[_0x178813(0x1ad)](_0x162e99)[_0x178813(0x1cc)](),document[_0x178813(0x1c3)]('flight_count')['innerText']=(_0x162e99/0x7d0)[_0x178813(0x1bc)](0x1),document['getElementById']('tax_no')[_0x178813(0x1db)]='$'+Math[_0x178813(0x1ad)](_0x162a49['t'])['toLocaleString'](),document[_0x178813(0x1c3)](_0x178813(0x1c2))[_0x178813(0x1db)]='$'+Math[_0x178813(0x1ad)](_0x41a2d4['t'])[_0x178813(0x1cc)](),document[_0x178813(0x1c3)](_0x178813(0x1b2))[_0x178813(0x1db)]=_0x41a2d4['m']+'%';let _0x157db1=_0x4c2b54>0x3d090?0xea60:_0x4c2b54>0x2bf20?0xc350:_0x4c2b54>0x186a0?0x7530:0x2ee0;if(_0x314186>0x0)_0x157db1=Math[_0x178813(0x1cb)](0xea60,_0x157db1+0x3a98);document[_0x178813(0x1c3)]('qdap_rec')[_0x178813(0x1c7)]='💡\x20建議\x20QDAP\x20數目：<b>$'+_0x157db1[_0x178813(0x1cc)]()+_0x178813(0x1d5);const _0x4f97ae=_0x178813(0x1b9),_0x50e034=document[_0x178813(0x1c3)]('save_val')[_0x178813(0x1db)],_0x37de3b=document[_0x178813(0x1c3)](_0x178813(0x1b7))[_0x178813(0x1db)],_0x32bad3=encodeURIComponent('你好金城武，似乎你可以建議好產品！\x0a\x0a'+_0x178813(0x1d6)+('預計節省稅款：$'+_0x50e034+'\x0a')+(_0x178813(0x1b4)+_0x37de3b+_0x178813(0x1d7))+_0x178813(0x1ac));document[_0x178813(0x1c3)]('wa_link')[_0x178813(0x1b0)]=_0x178813(0x1d2)+_0x4f97ae+_0x178813(0x1ca)+_0x32bad3;}
+    </script>
+</body>
+</html>
